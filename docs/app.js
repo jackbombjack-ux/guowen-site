@@ -2332,7 +2332,7 @@ function initAdmin(){
       var list=profs.filter(function(p){return !q||((p.name||'')+(p.email||'')).toLowerCase().indexOf(q)>-1});
       $('#mRows').innerHTML=list.map(function(p){
         var m=mm[p.id],on=m&&new Date(m.valid_until).getTime()+3*864e5>Date.now();
-        return '<tr><td>'+esc(p.name||'')+'</td><td>'+esc(p.email)+'</td><td>'+fmtDate(p.created_at)+'</td><td><span class="pill '+(on?'ok':'')+'">'+(on?(m.source==='manual'?'手動開通':planName(m.plan)):'免費')+'</span>'+(m?'<small class="sub"> 到 '+fmtDate(m.valid_until)+(m.status==='cancelled'?'・已取消續約':'')+'</small>':'')+'</td><td>'+(p.role==='admin'?'<span class="pill ok">老師</span>'+(p.id===U.id?' <small class="sub">（你自己）</small>':' <button type="button" class="btn btn-line sm" data-untch="'+esc(p.email)+'">取消老師</button>'):'<button type="button" class="btn btn-line sm" data-mkteach="'+esc(p.email)+'">設為老師</button> <select data-grant="'+p.id+'"><option value="">手動開通…</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option></select>'+(on?' <button type="button" class="btn btn-line sm" data-stop="'+p.id+'">停用</button>':''))+'</td></tr>'}).join('')||'<tr><td colspan="5" class="none">沒有符合的會員</td></tr>';
+        return '<tr><td>'+esc(p.name||'')+'</td><td>'+esc(p.email)+'</td><td>'+fmtDate(p.created_at)+'</td><td><span class="pill '+(on?'ok':'')+'">'+(on?(m.source==='manual'?'手動開通':planName(m.plan)):'免費')+'</span>'+(m?'<small class="sub"> 到 '+fmtDate(m.valid_until)+(m.status==='cancelled'?'・已取消續約':'')+'</small>':'')+'</td><td>'+(p.role==='admin'?'<span class="pill ok">老師</span>'+(p.id===U.id?' <small class="sub">（你自己）</small>':' <button type="button" class="btn btn-line sm" data-untch="'+esc(p.email)+'">取消老師</button>'):'<button type="button" class="btn btn-line sm" data-mkteach="'+esc(p.email)+'">設為老師</button> <select data-grant="'+p.id+'"><option value="">手動開通…</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option></select> <select data-essay="'+p.id+'"><option value="">作文批改…</option><option value="elem">國小 +1 篇</option><option value="junior">國中 +1 篇</option><option value="senior">高中 +1 篇</option></select>'+(on?' <button type="button" class="btn btn-line sm" data-stop="'+p.id+'">停用</button>':''))+'</td></tr>'}).join('')||'<tr><td colspan="5" class="none">沒有符合的會員</td></tr>';
       $$('[data-grant]',body).forEach(function(s){s.addEventListener('change',async function(){
         if(!s.value)return;var uid=s.getAttribute('data-grant'),old=mm[uid],base=old&&new Date(old.valid_until).getTime()>Date.now()?new Date(old.valid_until).getTime():Date.now();
         var until=new Date(base+(+s.value)*864e5).toISOString(),res;
@@ -2340,6 +2340,15 @@ function initAdmin(){
         else res=await sb.from('memberships').insert({user_id:uid,plan:null,status:'active',valid_until:until,source:'manual'});
         if(res.error){toast('開通失敗：'+niceErr(res.error));return}
         toast('已手動開通');TABS.m(body);tiles();
+      })});
+      $$('[data-essay]',body).forEach(function(s){s.addEventListener('change',async function(){
+        var lv=s.value;if(!lv)return;var uid=s.getAttribute('data-essay'),nm={elem:'國小',junior:'國中',senior:'高中'}[lv]||lv;
+        if(!confirm('確定幫此會員手動開通 1 篇「'+nm+'」作文批改？'))return void(s.value='');
+        s.disabled=true;
+        var r=await sb.rpc('admin_grant_essay',{p_user:uid,p_level:lv,p_credits:1});
+        s.disabled=false;s.value='';
+        if(r.error){toast('開通失敗：'+niceErr(r.error));return}
+        toast('已開通 1 篇'+nm+'作文批改，可到「作文批改」管理區調整篇數');
       })});
       $$('#mRows [data-mkteach]',body).forEach(function(b){b.addEventListener('click',async function(){
         if(!armBtn(b,'設為老師','再按一次，確定設為老師'))return;
