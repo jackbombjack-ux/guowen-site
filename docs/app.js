@@ -1592,7 +1592,7 @@ function initEssay(){
   var ST={view:'level',level:null,plan:null,pid:null},PLANS=[],MYP=[],seq=0,loaded=false;
   function money(n){return 'NT$'+(+n).toLocaleString('en-US')}
   function left(x){return x.credits_total-x.credits_used}
-  function usable(x){return x.status!=='cancelled'&&left(x)>0}
+  function usable(x){return x.status==='confirmed'&&left(x)>0}
   function planBy(id){return PLANS.filter(function(x){return x.id===id})[0]}
   function levelPlans(l){return PLANS.filter(function(x){return x.level===l}).sort(function(a,b){return a.sort-b.sort})}
   function lvName(l){return ELV[l]?ELV[l].name:''}
@@ -1725,7 +1725,7 @@ function initEssay(){
     p.innerHTML='<button type="button" class="more eback" data-back>← 回方案選擇</button><div class="epbar"><b>'+esc(L.name)+'・'+esc(pu.plan_name)+'</b><span>剩餘 <strong>'+left(pu)+'</strong> / '+pu.credits_total+' 次 '+payPill(pu)+'</span></div>'+
      '<h3>上傳作文</h3><p class="lead">上傳的作文僅供本人與老師查看。'+(pu.level==='senior'?'高中國寫每次批改，請一次上傳知性題與情意題各 1 篇。':'')+'</p>'+
      '<form id="upForm" novalidate><div class="row2"><label class="fld" for="upTitle">作文題目<input id="upTitle" placeholder="例如：溫暖的心" maxlength="60"></label><label class="fld" for="upGrade">年級<select id="upGrade">'+L.grades.map(function(g){return '<option>'+g+'</option>'}).join('')+'</select></label></div>'+
-     (pu.pay_code&&/^ECPAY-/.test(pu.pay_code)?'<p class="epaid">已線上付款（綠界），不需要再填寫匯款資料。</p>':pu.pay_code?'<p class="epaid">已登記轉帳後五碼/優惠碼：<b>'+esc(pu.pay_code)+'</b></p>':'<label class="fld" for="upCode">轉帳帳號後五碼或優惠碼（必填）<input id="upCode" maxlength="30" autocomplete="off" placeholder="例如：12345，或你的優惠碼"></label>')+
+     ''+
      '<div class="upz"><h4 class="upz-t"><span>1</span>題目上傳區<em>必填</em></h4><p class="upz-d">拍下這次的作文題目（題目紙或題目頁），老師會對照題目批改。最多 '+MAXP+' 張。</p>'+
      '<label class="drop" id="pdrop" for="upPFile">'+ico('i-upload')+'<span><b>點選選擇題目照片</b>，或把照片拖曳到這裡</span><input id="upPFile" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div class="thumbs" id="pthumbs"></div></div>'+
      '<div class="upz"><h4 class="upz-t"><span>2</span>作文上傳區<em>必填</em></h4><p class="upz-d">拍下手寫作文，依頁碼順序上傳。最多 '+MAXF+' 張・每張 '+MAXMB+' MB 以內・JPG / PNG / WebP。</p>'+
@@ -1757,9 +1757,8 @@ function initEssay(){
     });
     drawThumbs('p');drawThumbs('e');
     $('#upForm').addEventListener('submit',async function(e){
-      e.preventDefault();var err=$('#upErr'),t=$('#upTitle').value.trim(),go=$('#upGo'),ce=$('#upCode'),code=pu.pay_code||(ce?ce.value.trim():'');
+      e.preventDefault();var err=$('#upErr'),t=$('#upTitle').value.trim(),go=$('#upGo'),code=pu.pay_code||null;
       if(!t){err.textContent='請填寫作文題目。';return}
-      if(!code||code.length<2){err.textContent='請填寫轉帳帳號後五碼（或優惠碼），老師會用它核對款項。';return}
       if(!pFiles.length){err.textContent='請在「題目上傳區」上傳作文題目的照片。';return}
       if(!upFiles.length){err.textContent='請在「作文上傳區」至少上傳一張作文照片。';return}
       go.disabled=true;go.textContent='上傳中…';err.textContent='';
@@ -1768,7 +1767,7 @@ function initEssay(){
         var n=upFiles.length;clearThumbs();
         try{await load()}catch(_){}
         var np=MYP.filter(function(x){return x.id===pu.id})[0],rest=np?left(np):0;
-        toast('已收到「'+t+'」共 '+n+' 張，老師核對收款並批改後，可在會員專區查看'+(np&&np.credits_total>1?(rest>0?'（此方案剩餘 '+rest+' 次）':'（此方案次數已用完）'):''));
+        toast('已收到「'+t+'」共 '+n+' 張，老師批改後，可在會員專區查看'+(np&&np.credits_total>1?(rest>0?'（此方案剩餘 '+rest+' 次）':'（此方案次數已用完）'):''));
         draw();
       }catch(ex){err.textContent='上傳失敗：'+niceErr(ex);go.disabled=false;go.textContent='送出批改'}
     });
