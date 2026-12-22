@@ -696,8 +696,8 @@ function tocHtml(rows){
   return rows.map(function(t){return t[1]?'<li><span>'+esc(t[0])+'</span><i>'+esc(t[1])+'</i></li>':'<li class="grp">'+esc(t[0])+'</li>'}).join('');
 }
 var COURSE_SEED={
-  guoxie:{mats:['tulong','yitian','gaokao'],tagline:'知性題 × 情意題 × 寫作策略。審題、立意、架構、表達，一次掌握。',intro:'適用學測國寫。從知性題與情意題的審題、立意，到架構與表達，搭配《高中國寫之屠龍寶刀》《倚天神劍》《學測國寫全攻略》一起學。（章節為暫訂，待老師確認。）',audience:'準備學測的高中生'},
-  guwen:{mats:['notes'],tagline:'逐篇精讀 × 重點統整 × 考點掌握。字詞註解、篇章理解、寫作手法、題型分析，一次掌握。',intro:'十五篇核心古文逐篇精讀：字詞註解、篇章理解、寫作手法與題型分析，考前一次複習完。搭配《國文學霸筆記――核心古文 15 篇》使用。（章節為暫訂，待老師確認。）',audience:'想打好古文底子的高中生'}
+  guoxie:{mats:['tulong','yitian','gaokao'],tagline:'知性題 × 情意題 × 寫作策略。審題、立意、架構、表達，一次掌握。',intro:'適用學測國寫。從知性題與情意題的審題、立意，到架構與表達，搭配《高中國寫之屠龍寶刀》《倚天神劍》《學測國寫全攻略》一起學。',audience:'準備學測的高中生'},
+  guwen:{mats:['notes'],tagline:'逐篇精讀 × 重點統整 × 考點掌握。字詞註解、篇章理解、寫作手法、題型分析，一次掌握。',intro:'十五篇核心古文逐篇精讀：字詞註解、篇章理解、寫作手法與題型分析，考前一次複習完。搭配《國文學霸筆記――核心古文 15 篇》使用。',audience:'想打好古文底子的高中生'}
 };
 /* 已刪除/下架的內建教材與課程：前台隱藏卡片；教材頁、課程頁顯示「已下架」 */
 function goneP(id){var r=PUB.products[id],g=byId(GW.products,id);return !!(g&&((r&&r.removed)||(!r&&PUB.prodLoaded&&!g.dyn)))}
@@ -1212,10 +1212,10 @@ function initCourse(){
   var btn=$('#enrollBtn');if(!btn)return;var cid=btn.getAttribute('data-course'),c=byId(GW.courses,cid);if(!cid||!c)return;
   function render(){
     var db=PUB.courses[cid],en=!!ENR[cid]&&!!U;
-    if(!ready){btn.disabled=true;btn.textContent='載入中…';return}
+    if(!ready){btn.disabled=true;return}
     if(en){btn.disabled=false;btn.textContent='已報名（前往學習環境）';return}
     if(db&&db.status==='removed'){btn.disabled=true;btn.textContent='課程已下架';return}
-    if(!db||(db.status!=='open'&&!isAdmin())){btn.disabled=true;btn.textContent='課程籌備中';return}
+    if(!db||(db.status!=='open'&&!isAdmin())){btn.disabled=true;btn.textContent='即將開課';return}
     if(db.price>0&&!PUB.pay){btn.disabled=true;btn.textContent='課程付款尚未開放';return}
     btn.disabled=false;btn.textContent=db.price>0?'購買課程 NT$'+db.price.toLocaleString('en-US'):'免費報名';
   }
