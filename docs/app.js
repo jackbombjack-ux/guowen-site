@@ -2301,7 +2301,7 @@ function initAdmin(){
     var mr=await sb.from('memberships').select('user_id,plan,status,valid_until,source');
     var mm={};(mr.data||[]).forEach(function(x){mm[x.user_id]=x});
     var aer=await sb.from('admin_emails').select('email'),AE=((aer&&aer.data)||[]).map(function(x){return String(x.email||'').toLowerCase()});
-    var q='';
+    var q='',pg=1;
     var teachers=profs.filter(function(p){return p.role==='admin'});
     var tmail={};teachers.forEach(function(p){tmail[String(p.email||'').toLowerCase()]=1});
     var pending=AE.filter(function(m){return !tmail[m]});
@@ -2327,8 +2327,15 @@ function initAdmin(){
       var u2=await sb.from('profiles').update({role:'student'}).eq('email',email);
       if(u2&&u2.error){toast('取消失敗：'+niceErr(u2.error));return false}
       toast('已取消 '+email+' 的老師資格');return true}
+    function paintPager(total,pages){
+      var el=$('#mPager');if(!el)return;
+      el.innerHTML=total?'<button type="button" class="btn btn-line sm" data-pg="prev"'+(pg<=1?' disabled':'')+'>上一頁</button><span class="sub">第 '+pg+' / '+pages+' 頁・共 '+total+' 位</span><button type="button" class="btn btn-line sm" data-pg="next"'+(pg>=pages?' disabled':'')+'>下一頁</button>':'';
+      $$('[data-pg]',el).forEach(function(b){b.addEventListener('click',function(){pg+=b.getAttribute('data-pg')==='next'?1:-1;draw();var tw=$('#mRows');if(tw&&tw.scrollIntoView)tw.scrollIntoView({block:'start'})})})}
     function draw(){
       var list=profs.filter(function(p){return !q||((p.name||'')+(p.email||'')).toLowerCase().indexOf(q)>-1});
+      list=list.slice().sort(function(a,b){var ta=a.role==='admin'?1:0,tb=b.role==='admin'?1:0;return tb-ta||(a.created_at<b.created_at?1:a.created_at>b.created_at?-1:0)});
+      var PS=20,total=list.length,pages=Math.max(1,Math.ceil(total/PS));if(pg>pages)pg=pages;if(pg<1)pg=1;
+      list=list.slice((pg-1)*PS,pg*PS);paintPager(total,pages);
       $('#mRows').innerHTML=list.map(function(p){
         var m=mm[p.id],on=m&&new Date(m.valid_until).getTime()+3*864e5>Date.now();
         return '<tr><td>'+esc(p.name||'')+'</td><td>'+esc(p.email)+'</td><td>'+fmtDate(p.created_at)+'</td><td><span class="pill '+(on?'ok':'')+'">'+(on?(m.source==='manual'?'手動開通':planName(m.plan)):'免費')+'</span>'+(m?'<small class="sub"> 到 '+fmtDate(m.valid_until)+(m.status==='cancelled'?'・已取消續約':'')+'</small>':'')+'</td><td>'+(p.role==='admin'?'<span class="pill ok">老師</span>'+(p.id===U.id?' <small class="sub">（你自己）</small>':' <button type="button" class="btn btn-line sm" data-untch="'+esc(p.email)+'">取消老師</button>'):'<button type="button" class="btn btn-line sm" data-mkteach="'+esc(p.email)+'">設為老師</button> <select data-grant="'+p.id+'"><option value="">手動開通…</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">1 年</option></select> <select data-essay="'+p.id+'"><option value="">作文批改…</option><option value="elem">國小 +1 篇</option><option value="junior">國中 +1 篇</option><option value="senior">高中 +1 篇</option></select>'+(on?' <button type="button" class="btn btn-line sm" data-stop="'+p.id+'">停用</button>':''))+'</td></tr>'}).join('')||'<tr><td colspan="5" class="none">沒有符合的會員</td></tr>';
@@ -2365,8 +2372,8 @@ function initAdmin(){
       teachers.map(function(p){return '<li><span><b>'+esc(p.name||p.email)+'</b><br><small>'+esc(p.email)+(p.id===U.id?'（你自己）':'')+'</small></span>'+(p.id===U.id?'':'<button type="button" class="btn btn-line sm" data-untch="'+esc(p.email)+'">取消老師</button>')+'</li>'}).join('')+
       pending.map(function(m){return '<li><span><b>'+esc(m)+'</b><br><small>尚未登入過網站</small></span><button type="button" class="btn btn-line sm" data-untch="'+esc(m)+'">取消老師</button></li>'}).join('')+
       '</ul><form id="tchForm" novalidate style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px"><label class="fld" for="tchMail" style="flex:1;min-width:220px;margin:0">新增老師（Google 帳號 Email）<input id="tchMail" type="email" placeholder="teacher@gmail.com" maxlength="120"></label><button type="submit" class="btn btn-fill sm" id="tchGo">新增老師</button></form></div>';
-    body.innerHTML=tbox+'<label class="fld" for="mQ" style="max-width:320px;margin-bottom:12px">搜尋姓名或 Email<input id="mQ" type="search"></label><div class="twrap"><table class="tbl"><thead><tr><th>姓名</th><th>Email</th><th>加入日</th><th>付費會員</th><th></th></tr></thead><tbody id="mRows"></tbody></table></div><p class="mfoot">客人在網站付款成功後，系統會自動開通，這裡不用處理。手動開通只用在退款、補開或贈送的情況。</p>';
-    $('#mQ').addEventListener('input',function(){q=this.value.trim().toLowerCase();draw()});
+    body.innerHTML=tbox+'<label class="fld" for="mQ" style="max-width:320px;margin-bottom:12px">搜尋姓名或 Email<input id="mQ" type="search"></label><div class="twrap"><table class="tbl"><thead><tr><th>姓名</th><th>Email</th><th>加入日</th><th>付費會員</th><th></th></tr></thead><tbody id="mRows"></tbody></table></div><div id="mPager" style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin:14px 0"></div><p class="mfoot">客人在網站付款成功後，系統會自動開通，這裡不用處理。手動開通只用在退款、補開或贈送的情況。</p>';
+    $('#mQ').addEventListener('input',function(){q=this.value.trim().toLowerCase();pg=1;draw()});
     bindUn('#tchBox [data-untch]');
     $('#tchForm').addEventListener('submit',async function(e){e.preventDefault();var go=$('#tchGo');go.disabled=true;if(await addTeacher($('#tchMail').value)){TABS.m(body)}else go.disabled=false});
     draw();
